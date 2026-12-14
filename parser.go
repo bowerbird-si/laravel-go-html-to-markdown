@@ -131,13 +131,41 @@ func (t *tableSource) start(tag string) {
 }
 
 func chooseMarker(input string) string {
-	lower := strings.ToLower(input)
-	for i := 0; ; i++ {
-		candidate := fmt.Sprintf("h2m%x", i)
-		if !strings.Contains(lower, candidate) {
-			return candidate
+	// Any candidate "h2m<digits>z" is at least 5 bytes long, so an input of
+	// length L can contain at most L/5 distinct markers. A single linear scan
+	// finds the smallest unused integer in O(L) time.
+	used := make([]bool, len(input)/5+2)
+	for i := 0; i+4 < len(input); i++ {
+		if (input[i] != 'h' && input[i] != 'H') ||
+			input[i+1] != '2' ||
+			(input[i+2] != 'm' && input[i+2] != 'M') {
+			continue
+		}
+		j := i + 3
+		if j >= len(input) || input[j] < '0' || input[j] > '9' {
+			continue
+		}
+		val := 0
+		overflow := false
+		for j < len(input) && input[j] >= '0' && input[j] <= '9' {
+			if !overflow {
+				val = val*10 + int(input[j]-'0')
+				if val >= len(used) {
+					overflow = true
+				}
+			}
+			j++
+		}
+		if !overflow && j < len(input) && (input[j] == 'z' || input[j] == 'Z') {
+			used[val] = true
 		}
 	}
+	for i, seen := range used {
+		if !seen {
+			return "h2m" + strconv.Itoa(i) + "z"
+		}
+	}
+	return "h2m" + strconv.Itoa(len(used)) + "z"
 }
 
 func splitPI(raw string) (string, string) {
@@ -422,6 +450,7 @@ func parseHTML(input string, maxDepth int) (*Document, error) {
 
 	rootHTMLApplied := false
 	rootBodyApplied := false
+	var textBuilders map[NodeID]*strings.Builder
 
 	for len(stack) > 0 {
 		f := stack[len(stack)-1]
@@ -437,7 +466,7 @@ func parseHTML(input string, maxDepth int) (*Document, error) {
 				doc.doctype = formatDoctype(n)
 			}
 		case xhtml.TextNode:
-			appendText(doc, f.parent, n.Data)
+			appendText(doc, &textBuilders, f.parent, n.Data)
 		case xhtml.CommentNode:
 			if rest, ok := strings.CutPrefix(n.Data, piPrefix); ok {
 				if idx, err := strconv.Atoi(rest); err == nil && idx >= 0 && idx < len(pis) {
@@ -449,7 +478,7 @@ func parseHTML(input string, maxDepth int) (*Document, error) {
 			}
 			if rest, ok := strings.CutPrefix(n.Data, fosterPrefix); ok {
 				if idx, err := strconv.Atoi(rest); err == nil && idx >= 0 && idx < len(fosterTexts) {
-					appendText(doc, f.parent, fosterTexts[idx])
+					appendText(doc, &textBuilders, f.parent, fosterTexts[idx])
 					continue
 				}
 			}
@@ -498,6 +527,10 @@ func parseHTML(input string, maxDepth int) (*Document, error) {
 		}
 	}
 
+	for id, b := range textBuilders {
+		doc.nodes[id].text = b.String()
+	}
+
 	restoreStructure(doc, bodySeen)
 	if err := doc.verifyDepth(maxDepth); err != nil {
 		return nil, err
@@ -505,13 +538,23 @@ func parseHTML(input string, maxDepth int) (*Document, error) {
 	return doc, nil
 }
 
-func appendText(doc *Document, parent NodeID, text string) {
+func appendText(doc *Document, builders *map[NodeID]*strings.Builder, parent NodeID, text string) {
 	tag := "#text"
 	if ptag := doc.nodes[parent].tag; ptag == "style" || ptag == "script" {
 		tag = "#cdata-section"
 	}
 	if prev := doc.nodes[parent].last; prev != NoNode && doc.nodes[prev].tag == tag {
-		doc.nodes[prev].text += text
+		if *builders == nil {
+			*builders = make(map[NodeID]*strings.Builder)
+		}
+		b, ok := (*builders)[prev]
+		if !ok {
+			b = &strings.Builder{}
+			b.WriteString(doc.nodes[prev].text)
+			doc.nodes[prev].text = ""
+			(*builders)[prev] = b
+		}
+		b.WriteString(text)
 		return
 	}
 	id := doc.push(newTextNode(tag, text))

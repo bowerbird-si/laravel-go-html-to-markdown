@@ -18,9 +18,9 @@ Look up every error sentinel and typed error, and resolve common issues with tab
 
 **Symptom:** `<table>...</table>` stays HTML instead of converting to Markdown pipe tables.
 
-**Cause:** Matching `league/html-to-markdown`, Markdown table conversion is opt-in. Nested tables or malformed table markup (such as a `<div>` directly inside `<table>`, a `<col>` outside `<colgroup>`, or an orphan `<tbody>`) also fall back to raw HTML.
+**Cause:** Matching `league/html-to-markdown`, Markdown table conversion is opt-in. (Note: when `TableConverter` is enabled on nested or malformed tables, rows still convert while `<code>` and `<pre>` stay raw HTML to prevent Markdown delimiter breakouts.)
 
-**Fix:** Register `TableConverter{}` on `converter.Environment().AddConverter(htmltomarkdown.TableConverter{})` (or set `cfg.Tables = true` / `HTML_TO_MARKDOWN_TABLES=true` in `laravelhtmltomarkdown`), and normalize malformed tables before conversion.
+**Fix:** Register `TableConverter{}` on `converter.Environment().AddConverter(htmltomarkdown.TableConverter{})` (or set `cfg.Tables = true` / `HTML_TO_MARKDOWN_TABLES=true` in `laravelhtmltomarkdown`).
 
 ## Headings use underlines instead of `#` prefixes
 

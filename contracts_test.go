@@ -3,6 +3,8 @@ package htmltomarkdown
 import (
 	"errors"
 	"fmt"
+	"math"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -367,5 +369,107 @@ func TestTypedConfigSettersAndOptionLimits(t *testing.T) {
 	var nilConv *HtmlConverter
 	if got, err := nilConv.Convert("<p>Oak</p>"); err != nil || got != "Oak" {
 		t.Fatalf("nil converter: got (%q, %v)", got, err)
+	}
+}
+
+func TestChooseMarkerLinearOnAdversarialMarkers(t *testing.T) {
+	var b strings.Builder
+	b.WriteString("<p>")
+	for i := 0; i < 5000; i++ {
+		fmt.Fprintf(&b, "h2m%dz ", i)
+	}
+	b.WriteString("</p>")
+	input := b.String()
+	m := chooseMarker(input)
+	if m != "h2m5000z" {
+		t.Fatalf("chooseMarker = %q, want %q", m, "h2m5000z")
+	}
+	if strings.Contains(strings.ToLower(input), m) {
+		t.Fatalf("marker %q collided with input", m)
+	}
+}
+
+func TestFosterTableTextAccumulationLinear(t *testing.T) {
+	conv := New()
+	conv.Environment().AddConverter(TableConverter{})
+
+	// Many adjacent text/entity chunks foster-parented inside a table must merge in linear time.
+	input := "<table>" + strings.Repeat("a&amp;", 10000) + "<tr><td>ok</td></tr></table>"
+	got, err := conv.Convert(input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != "| ok |\n|---|" {
+		t.Fatalf("got %q, want %q", got, "| ok |\n|---|")
+	}
+}
+
+func TestTablePipeEscapingLinear(t *testing.T) {
+	conv := New()
+	conv.Environment().AddConverter(TableConverter{})
+
+	// Many escaped pipes in a table cell must convert in linear time without copying the prefix.
+	const n = 20000
+	input := "<table><tr><td>" + strings.Repeat(`\|`, n) + "</td></tr></table>"
+	got, err := conv.Convert(input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "| " + strings.Repeat(`\\\|`, n) + " |\n|---|"
+	if got != want {
+		t.Fatalf("escaped pipe table cell mismatch: got len %d, want len %d", len(got), len(want))
+	}
+}
+
+func TestProcessingInstructionEntitiesStayEncoded(t *testing.T) {
+	input := "<p><?pi ?&gt;&lt;script&gt;alert(1)&lt;/script&gt;?></p>"
+	got, err := New().Convert(input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(got, "<script>") {
+		t.Fatalf("PI entity decoding introduced literal <script>: %q", got)
+	}
+	if !strings.Contains(got, "?&gt;&lt;script&gt;") {
+		t.Fatalf("expected PI entities to remain encoded, got %q", got)
+	}
+}
+
+func TestOutOfRangeFloatMaxInputBytesDoesNotDisableCap(t *testing.T) {
+	for _, raw := range []any{
+		math.Exp2(float64(strconv.IntSize - 1)),
+		float64(math.MaxInt64),
+		math.Exp2(63),
+		1e30,
+		uint64(math.MaxUint64),
+		-5,
+	} {
+		cfg := DefaultConfiguration().SetOption("max_input_bytes", raw)
+		_, limit := cfg.limits()
+		if limit != DefaultMaxInputBytes {
+			t.Fatalf("max_input_bytes=%v: got limit %d, want DefaultMaxInputBytes (%d)", raw, limit, DefaultMaxInputBytes)
+		}
+	}
+
+	// Explicit UnlimitedInputBytes (-1) remains allowed.
+	cfgUnlim := DefaultConfiguration().SetOption("max_input_bytes", UnlimitedInputBytes)
+	if _, limit := cfgUnlim.limits(); limit != UnlimitedInputBytes {
+		t.Fatalf("explicit UnlimitedInputBytes: got %d, want %d", limit, UnlimitedInputBytes)
+	}
+}
+
+func TestOrderedListStartRejectsGoSpecificNumberSyntax(t *testing.T) {
+	conv := New()
+	for _, html := range []string{
+		`<ol start="1_000"><li>Oak</li></ol>`,
+		`<ol start="0x1p4"><li>Oak</li></ol>`,
+	} {
+		got, err := conv.Convert(html)
+		if err != nil {
+			t.Fatalf("%s: unexpected error %v", html, err)
+		}
+		if got != "1. Oak" {
+			t.Fatalf("%s: got %q, want %q", html, got, "1. Oak")
+		}
 	}
 }

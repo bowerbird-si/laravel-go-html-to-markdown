@@ -57,7 +57,7 @@ opts := laravel.Options{
 }
 ```
 
-Configuration is validated at startup. Invalid values (such as an unknown `HTML_TO_MARKDOWN_HEADER_STYLE` or non-positive `HTML_TO_MARKDOWN_MAX_DEPTH`) prevent the application from booting.
+Configuration is validated at startup. Invalid values (such as an unknown `HTML_TO_MARKDOWN_HEADER_STYLE` or non-positive `HTML_TO_MARKDOWN_MAX_DEPTH`) prevent the application from booting. Note that `MaxInputBytes` runs after the JSON request body is decoded; pair it with Laravel's request body limits (or `http.MaxBytesReader`) to cap raw HTTP payloads before decoding.
 
 ## Share one converter across goroutines
 

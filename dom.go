@@ -69,7 +69,9 @@ func (n *nodeData) counted() bool {
 }
 
 // Document is an arena-backed HTML DOM with stable [NodeID] handles and linked
-// siblings.
+// siblings. A Document and its [Element] views are not safe for concurrent use
+// across goroutines because sibling-position prefix lookups cache results on
+// the arena; parse or hold a separate Document per goroutine.
 type Document struct {
 	nodes                    []nodeData
 	malformedTable           bool

@@ -184,6 +184,8 @@ type ConversionContext struct {
 }
 
 // Config returns the active conversion's [Configuration], including custom keys.
+// Treat the returned Configuration as read-only inside [Converter] and
+// [PreConverter] callbacks when sharing an [*HtmlConverter] across goroutines.
 // PHP equivalent: ConfigurationAwareInterface.
 func (c *ConversionContext) Config() *Configuration {
 	return c.config

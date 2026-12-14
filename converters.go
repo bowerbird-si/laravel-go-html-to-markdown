@@ -552,7 +552,7 @@ func (ListItemConverter) Convert(e Element, ctx *ConversionContext) (string, err
 
 func numericStart(value string) (int64, bool) {
 	s := asciiTrim(value)
-	if s == "" {
+	if !isPHPDecimalNumber(s) {
 		return 0, false
 	}
 	if n, err := strconv.ParseInt(s, 10, 64); err == nil {
@@ -562,10 +562,51 @@ func numericStart(value string) (int64, bool) {
 	if err != nil || math.IsNaN(f) || math.IsInf(f, 0) {
 		return 0, false
 	}
-	if f > float64(math.MaxInt64) || f < float64(math.MinInt64) {
+	if f < float64(math.MinInt64) || f >= math.Exp2(63) {
 		return 0, false
 	}
 	return int64(f), true
+}
+
+func isPHPDecimalNumber(s string) bool {
+	if s == "" {
+		return false
+	}
+	i := 0
+	if s[i] == '+' || s[i] == '-' {
+		i++
+	}
+	intDigits := 0
+	for i < len(s) && s[i] >= '0' && s[i] <= '9' {
+		intDigits++
+		i++
+	}
+	fracDigits := 0
+	if i < len(s) && s[i] == '.' {
+		i++
+		for i < len(s) && s[i] >= '0' && s[i] <= '9' {
+			fracDigits++
+			i++
+		}
+	}
+	if intDigits == 0 && fracDigits == 0 {
+		return false
+	}
+	if i < len(s) && (s[i] == 'e' || s[i] == 'E') {
+		i++
+		if i < len(s) && (s[i] == '+' || s[i] == '-') {
+			i++
+		}
+		expDigits := 0
+		for i < len(s) && s[i] >= '0' && s[i] <= '9' {
+			expDigits++
+			i++
+		}
+		if expDigits == 0 {
+			return false
+		}
+	}
+	return i == len(s)
 }
 
 func checkedAddInt64(a, b int64) (int64, bool) {
@@ -816,21 +857,18 @@ func (TableConverter) Convert(e Element, ctx *ConversionContext) (string, error)
 		if err != nil {
 			return "", err
 		}
-		var out strings.Builder
-		out.Grow(len(value))
+		out := make([]byte, 0, len(value))
 		slashes := 0
 		for _, r := range value {
 			if r == '|' {
 				if slashes%2 == 1 {
-					s := out.String()
-					out.Reset()
-					out.WriteString(s[:len(s)-1])
+					out = out[:len(out)-1]
 				}
-				out.WriteString(replacement)
+				out = append(out, replacement...)
 			} else if r == '\n' {
-				out.WriteByte(' ')
+				out = append(out, ' ')
 			} else {
-				out.WriteRune(r)
+				out = utf8.AppendRune(out, r)
 			}
 			if r == '\\' {
 				slashes++
@@ -838,7 +876,7 @@ func (TableConverter) Convert(e Element, ctx *ConversionContext) (string, error)
 				slashes = 0
 			}
 		}
-		return "| " + strings.TrimFunc(out.String(), isSpace) + " ", nil
+		return "| " + strings.TrimFunc(string(out), isSpace) + " ", nil
 	default:
 		return value, nil
 	}

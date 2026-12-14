@@ -382,9 +382,9 @@ func (c *Configuration) limits() (maxDepth int, maxInputBytes int) {
 	}
 	if v, ok := c.rawOption("max_input_bytes"); ok {
 		if n, valid := optionInt(v); valid {
-			if n < 0 {
+			if n == UnlimitedInputBytes {
 				maxInputBytes = UnlimitedInputBytes
-			} else {
+			} else if n >= 0 {
 				maxInputBytes = n
 			}
 		}
@@ -421,7 +421,7 @@ func optionInt(v any) (int, bool) {
 		if math.IsNaN(x) || math.IsInf(x, 0) || math.Trunc(x) != x {
 			return 0, false
 		}
-		if x > float64(math.MaxInt) || x < float64(math.MinInt) {
+		if x < float64(math.MinInt) || x >= math.Exp2(float64(strconv.IntSize-1)) {
 			return 0, false
 		}
 		return int(x), true

@@ -136,9 +136,20 @@ func TestInvalidConfigFailsStartup(t *testing.T) {
 			env:  map[string]string{"HTML_TO_MARKDOWN_MAX_DEPTH": "0"},
 		},
 		{
-			name: "invalid max_input_bytes env",
+			name: "invalid max_input_bytes env zero",
 			pkg:  laravelhtmltomarkdown.New(),
 			env:  map[string]string{"HTML_TO_MARKDOWN_MAX_INPUT_BYTES": "0"},
+		},
+		{
+			name: "invalid max_input_bytes env negative",
+			pkg:  laravelhtmltomarkdown.New(),
+			env:  map[string]string{"HTML_TO_MARKDOWN_MAX_INPUT_BYTES": "-5"},
+		},
+		{
+			name: "invalid max_input_bytes config negative",
+			pkg: laravelhtmltomarkdown.New(func(cfg *laravelhtmltomarkdown.Config) {
+				cfg.Options.SetMaxInputBytes(-5)
+			}),
 		},
 		{
 			name: "nil custom converter",

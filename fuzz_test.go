@@ -32,9 +32,20 @@ func FuzzConvert(f *testing.F) {
 	})
 	tableConv.Environment().AddConverter(htmltomarkdown.TableConverter{})
 
-	f.Fuzz(func(_ *testing.T, input string) {
-		_, _ = defaultConv.Convert(input)
-		_, _ = tableConv.Convert(input)
+	f.Fuzz(func(t *testing.T, input string) {
+		out1, err1 := defaultConv.Convert(input)
+		out2, err2 := defaultConv.Convert(input)
+		if (err1 == nil) != (err2 == nil) || out1 != out2 {
+			t.Fatalf("non-deterministic default conversion: (%q, %v) vs (%q, %v)", out1, err1, out2, err2)
+		}
+		if len(input) > 64*1024 && err1 == nil {
+			t.Fatalf("expected input-too-large error for %d-byte input", len(input))
+		}
+		t1, terr1 := tableConv.Convert(input)
+		t2, terr2 := tableConv.Convert(input)
+		if (terr1 == nil) != (terr2 == nil) || t1 != t2 {
+			t.Fatalf("non-deterministic table conversion: (%q, %v) vs (%q, %v)", t1, terr1, t2, terr2)
+		}
 	})
 }
 

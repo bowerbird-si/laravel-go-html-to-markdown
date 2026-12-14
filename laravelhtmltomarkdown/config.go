@@ -70,6 +70,9 @@ func (c Config) Validate() error {
 	if opts.MaxDepth < 0 {
 		return fmt.Errorf("invalid MaxDepth %d: must be >= 0", opts.MaxDepth)
 	}
+	if opts.MaxInputBytes < 0 && opts.MaxInputBytes != htmltomarkdown.UnlimitedInputBytes {
+		return fmt.Errorf("invalid MaxInputBytes %d: must be >= 0 or htmltomarkdown.UnlimitedInputBytes", opts.MaxInputBytes)
+	}
 	for i, conv := range c.Converters {
 		if conv == nil {
 			return fmt.Errorf("converters[%d] is nil", i)
@@ -159,9 +162,9 @@ func (c *Config) readFrom(env *config.Env) error {
 		} else {
 			n, err := strconv.Atoi(trimmed)
 			if err != nil {
-				return fmt.Errorf("HTML_TO_MARKDOWN_MAX_INPUT_BYTES must be an integer or \"unlimited\", got %q", v)
+				return fmt.Errorf("HTML_TO_MARKDOWN_MAX_INPUT_BYTES must be a positive integer or \"unlimited\", got %q", v)
 			}
-			if n == 0 {
+			if n <= 0 {
 				return errors.New("HTML_TO_MARKDOWN_MAX_INPUT_BYTES must be > 0 or \"unlimited\"")
 			}
 			c.Options.SetMaxInputBytes(n)

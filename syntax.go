@@ -532,7 +532,13 @@ func precedingContent(element Element) bool {
 // PHP equivalent: League\HTMLToMarkdown\RawHtml::fromElement.
 func RawHTMLFromElement(element Element) string {
 	tag := element.TagName()
-	if strings.HasPrefix(tag, "#") || element.isPI() {
+	if element.isPI() {
+		// Processing-instruction data is emitted verbatim by ChildrenAsString
+		// without XML escaping; entity-decoding it would allow encoded markup
+		// delimiters (such as ?&gt;&lt;script&gt;) to break out of the PI.
+		return element.ChildrenAsString()
+	}
+	if strings.HasPrefix(tag, "#") {
 		return DecodeEntities(element.ChildrenAsString())
 	}
 	badAttr := false

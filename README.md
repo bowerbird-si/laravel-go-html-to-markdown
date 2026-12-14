@@ -77,7 +77,7 @@ See the [guide](docs/index.md). Conversion is not sanitization: unsupported HTML
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-21 tests · 520 PHP fixtures · 2 fuzz targets (counted by `kit readme`)
+27 tests · 520 PHP fixtures · 2 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->
