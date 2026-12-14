@@ -66,7 +66,7 @@ Every ability is listed in [`parity.toml`](https://github.com/bowerbird-si/larav
 
 ## Installation and configuration
 
-See the [guide](https://github.com/bowerbird-si/laravel-go-html-to-markdown/blob/main/docs/index.md).
+See the [guide](docs/index.md). Conversion is not sanitization: unsupported HTML passes through as raw HTML by default, so apply your Markdown renderer's untrusted-input policy before showing converted output to users. See [Security](docs/security.md).
 
 ## Compatibility
 
@@ -77,7 +77,7 @@ See the [guide](https://github.com/bowerbird-si/laravel-go-html-to-markdown/blob
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-20 tests · 520 PHP fixtures · 2 fuzz targets (counted by `kit readme`)
+21 tests · 520 PHP fixtures · 2 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->
