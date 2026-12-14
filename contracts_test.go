@@ -380,6 +380,8 @@ func TestChooseMarkerLinearOnAdversarialMarkers(t *testing.T) {
 	}
 	b.WriteString("</p>")
 	input := b.String()
+	// Also include huge numeric suffixes that would overflow 32-bit and 64-bit ints.
+	input += " h2m2147483648z h2m999999999999999999999999z"
 	m := chooseMarker(input)
 	if m != "h2m5000z" {
 		t.Fatalf("chooseMarker = %q, want %q", m, "h2m5000z")
@@ -393,8 +395,9 @@ func TestFosterTableTextAccumulationLinear(t *testing.T) {
 	conv := New()
 	conv.Environment().AddConverter(TableConverter{})
 
-	// Many adjacent text/entity chunks foster-parented inside a table must merge in linear time.
-	input := "<table>" + strings.Repeat("a&amp;", 10000) + "<tr><td>ok</td></tr></table>"
+	// Ignored end tags inside <table> split text into many adjacent foster-text
+	// tokens that appendText must accumulate linearly via strings.Builder.
+	input := "<table>" + strings.Repeat("a</p>", 10000) + "<tr><td>ok</td></tr></table>"
 	got, err := conv.Convert(input)
 	if err != nil {
 		t.Fatal(err)

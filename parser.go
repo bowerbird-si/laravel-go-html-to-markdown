@@ -147,11 +147,14 @@ func chooseMarker(input string) string {
 		}
 		val := 0
 		overflow := false
+		maxVal := len(used) - 1
 		for j < len(input) && input[j] >= '0' && input[j] <= '9' {
 			if !overflow {
-				val = val*10 + int(input[j]-'0')
-				if val >= len(used) {
+				d := int(input[j] - '0')
+				if val > (maxVal-d)/10 {
 					overflow = true
+				} else {
+					val = val*10 + d
 				}
 			}
 			j++
