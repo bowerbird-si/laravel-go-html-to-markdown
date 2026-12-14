@@ -17,149 +17,315 @@ source = "github.com/bowerbird-si/laravel-rust-html-to-markdown@42c53c0697b3ed4b
 path = "testdata/conformance"
 
 [parity]
-level = "partial"
+level = "full"
 verified = 2026-12-14
 
 [[ability]]
 id = "convert.core"
 upstream = "HtmlConverter::convert and __invoke handle empty input, plain text, entities, and reusable instances after errors"
-status = "planned"
+status = "covered"
+tests = [
+  "testdata/conformance/cases/upstream.json#empty-input-1",
+  "testdata/conformance/cases/upstream.json#plain-text-1",
+  "testdata/conformance/cases/upstream.json#html-entities-1",
+  "testdata/conformance/cases/edge.json#comment-only",
+  "testdata/conformance/cases/edge.json#converter-failure",
+  "conformance_test.go::TestConformanceUpstream",
+  "conformance_test.go::TestConformanceEdge",
+]
 core = true
 
 [[ability]]
 id = "convert.sanitize"
 upstream = "HtmlConverter::sanitize exact entity decode, doctype strip, wrapper tag order, and edge whitespace trim"
-status = "planned"
+status = "covered"
+tests = [
+  "testdata/conformance/cases/edge.json#sanitize-edges",
+  "testdata/conformance/cases/edge.json#sanitize-order",
+  "testdata/conformance/cases/edge.json#sanitize-decodes-once",
+  "testdata/conformance/cases/edge.json#sanitize-html4-lang-rang",
+  "testdata/conformance/cases/edge.json#attributed-body",
+  "conformance_test.go::TestConformanceEdge",
+]
 core = true
 
 [[ability]]
 id = "converter.text-and-paragraphs"
 upstream = "TextConverter and ParagraphConverter escaping, whitespace collapsing, blank paragraph removal, and U+00A0/U+2007/U+202F no-break spaces"
-status = "planned"
+status = "covered"
+tests = [
+  "testdata/conformance/cases/upstream.json#plain-text-9",
+  "testdata/conformance/cases/upstream.json#non-breaking-spaces-3",
+  "testdata/conformance/cases/upstream.json#delete-blank-p-1",
+  "conformance_test.go::TestConformanceUpstream",
+]
 core = true
 
 [[ability]]
 id = "converter.headers"
 upstream = "HeaderConverter supports h1-h6 in setext (default) and atx header_style, including inside blockquotes and with <br>"
-status = "planned"
+status = "covered"
+tests = [
+  "testdata/conformance/cases/upstream.json#headers-1",
+  "testdata/conformance/cases/upstream.json#headers-3",
+  "testdata/conformance/cases/upstream.json#headers-8",
+  "testdata/conformance/cases/upstream.json#sanitization-10",
+  "testdata/conformance/cases/edge.json#header-style-false",
+  "testdata/conformance/cases/edge.json#bookstack-composed",
+  "conformance_test.go::TestConformanceUpstream",
+]
 core = true
 
 [[ability]]
 id = "converter.emphasis"
 upstream = "EmphasisConverter handles em, i, strong, b with bold_style, italic_style, and adjacent sibling pre-conversion"
-status = "planned"
+status = "covered"
+tests = [
+  "testdata/conformance/cases/upstream.json#spans-7",
+  "testdata/conformance/cases/upstream.json#consecutive-spans-3",
+  "testdata/conformance/cases/upstream.json#non-breaking-spaces-16",
+  "conformance_test.go::TestConformanceUpstream",
+]
 core = true
 
 [[ability]]
 id = "converter.links"
 upstream = "LinkConverter and LinkSyntax handle anchors, titles, balanced parens depth 3, href='0', email destinations, use_autolinks, and strip_placeholder_links"
-status = "planned"
+status = "covered"
+tests = [
+  "testdata/conformance/cases/upstream.json#anchor-1",
+  "testdata/conformance/cases/upstream.json#anchor-15",
+  "testdata/conformance/cases/upstream.json#zero-link-destination-1",
+  "testdata/conformance/cases/upstream.json#link-and-image-attributes-stay-inside-of-their-syntax-1",
+  "conformance_test.go::TestConformanceUpstream",
+]
 core = true
 
 [[ability]]
 id = "converter.images"
 upstream = "ImageConverter handles img src, alt, title escaping, and titled images with empty destinations"
-status = "planned"
+status = "covered"
+tests = [
+  "testdata/conformance/cases/upstream.json#image-1",
+  "testdata/conformance/cases/upstream.json#link-and-image-attributes-stay-inside-of-their-syntax-10",
+  "testdata/conformance/cases/upstream.json#link-and-image-attributes-stay-inside-of-their-syntax-12",
+  "conformance_test.go::TestConformanceUpstream",
+]
 core = true
 
 [[ability]]
 id = "converter.lists"
 upstream = "ListBlockConverter and ListItemConverter handle ul, ol, nested lists, start attributes, list_item_style, and list_item_style_alternate"
-status = "planned"
+status = "covered"
+tests = [
+  "testdata/conformance/cases/upstream.json#lists-11",
+  "testdata/conformance/cases/upstream.json#list-items-are-numbered-by-what-was-output-before-them-1",
+  "testdata/conformance/cases/upstream.json#nested-lists-1",
+  "conformance_test.go::TestConformanceUpstream",
+]
 core = true
 
 [[ability]]
 id = "converter.blockquote"
 upstream = "BlockquoteConverter handles simple, multi-paragraph, heading, and nested blockquotes"
-status = "planned"
+status = "covered"
+tests = [
+  "testdata/conformance/cases/upstream.json#blockquotes-1",
+  "testdata/conformance/cases/upstream.json#headers-3",
+  "conformance_test.go::TestConformanceUpstream",
+]
 core = true
 
 [[ability]]
 id = "converter.code"
 upstream = "CodeConverter, PreformattedConverter, and Backticks handle inline code, fenced blocks, shortest absent run, info strings, and raw-HTML fallback"
-status = "planned"
+status = "covered"
+tests = [
+  "testdata/conformance/cases/upstream.json#code-span-containing-backticks-1",
+  "testdata/conformance/cases/upstream.json#code-block-containing-fences-1",
+  "testdata/conformance/cases/upstream.json#preformat-which-cannot-be-fenced-stays-as-html-1",
+  "testdata/conformance/cases/upstream.json#code-language-cannot-end-the-info-string-1",
+  "testdata/conformance/cases/edge.json#sample-pre-newlines",
+  "conformance_test.go::TestConformanceUpstream",
+]
 core = true
 
 [[ability]]
 id = "converter.breaks-and-rules"
 upstream = "HardBreakConverter (<br>, hard_break option) and HorizontalRuleConverter (<hr>)"
-status = "planned"
+status = "covered"
+tests = [
+  "testdata/conformance/cases/upstream.json#line-breaks-4",
+  "testdata/conformance/cases/upstream.json#line-breaks-11",
+  "testdata/conformance/cases/upstream.json#horizontal-rule-1",
+  "conformance_test.go::TestConformanceUpstream",
+]
 core = true
 
 [[ability]]
 id = "converter.div-and-default"
 upstream = "DivConverter and DefaultConverter preserve unknown HTML5 tags or strip them with strip_tags"
-status = "planned"
+status = "covered"
+tests = [
+  "testdata/conformance/cases/upstream.json#divs-1",
+  "testdata/conformance/cases/upstream.json#divs-2",
+  "testdata/conformance/cases/upstream.json#html5-tags-are-preserved-1",
+  "conformance_test.go::TestConformanceUpstream",
+]
 core = true
 
 [[ability]]
 id = "converter.comments"
 upstream = "CommentConverter strips or preserves HTML comments (including trimmed selected comments and premature-close rejection)"
-status = "planned"
-core = false
+status = "covered"
+tests = [
+  "testdata/conformance/cases/upstream.json#preserve-comments-1",
+  "testdata/conformance/cases/upstream.json#comments-which-browsers-would-end-early-are-not-preserved-1",
+  "testdata/conformance/cases/upstream.json#preserve-comment-order-1",
+  "testdata/conformance/cases/edge.json#processing-instructions",
+  "conformance_test.go::TestConformanceUpstream",
+]
+core = true
 
 [[ability]]
 id = "converter.tables"
 upstream = "Optional TableConverter converts tables (td/th alignment, caption '0', top/bottom/null, cell flattening, pipe escaping, pre-convert text stripping)"
-status = "planned"
+status = "covered"
+tests = [
+  "testdata/conformance/cases/upstream.json#zero-table-caption-at-top-1",
+  "testdata/conformance/cases/upstream.json#zero-table-caption-at-bottom-1",
+  "testdata/conformance/cases/edge.json#caption-disabled",
+  "testdata/conformance/cases/edge.json#nbsp-and-pipes",
+  "testdata/conformance/cases/edge.json#table-foster-text",
+  "testdata/conformance/cases/edge.json#table-orphan",
+  "conformance_test.go::TestConformanceEdge",
+]
 core = true
 
 [[ability]]
 id = "config.remove-nodes"
 upstream = "remove_nodes strips specified tag subtrees without corrupting surrounding blocks or merged emphasis"
-status = "planned"
+status = "covered"
+tests = [
+  "testdata/conformance/cases/upstream.json#remove-nodes-1",
+  "testdata/conformance/cases/edge.json#pi-remove-nodes",
+  "testdata/conformance/cases/pathological.json#emphasis-removed",
+  "testdata/conformance/cases/pathological.json#code-in-removed-emphasis",
+  "conformance_test.go::TestConformancePathological",
+]
 core = true
 
 [[ability]]
 id = "config.options-and-coerce"
 upstream = "Configuration defaults, merge, replace, setOption, getOption, custom keys, chainable HtmlConverter::setOptions, and Coerce::toString"
-status = "planned"
+status = "covered"
+tests = [
+  "testdata/conformance/cases/api.json#defaults-map",
+  "testdata/conformance/cases/api.json#recursive-options",
+  "testdata/conformance/cases/api.json#stringable",
+  "testdata/conformance/cases/api.json#float",
+  "testdata/conformance/cases/api.json#object",
+  "contracts_test.go::TestConfigurationHasAllDefaults",
+  "conformance_test.go::TestConformanceAPI",
+]
 core = true
 
 [[ability]]
 id = "environment.registry"
 upstream = "Environment::createDefaultEnvironment, getConfig, addConverter (last registration wins), getConverterByTag, and configuration-aware converters"
-status = "planned"
+status = "covered"
+tests = [
+  "testdata/conformance/cases/api.json#registry",
+  "testdata/conformance/cases/edge.json#bookstack-composed",
+  "conformance_test.go::TestConformanceAPI",
+]
 core = true
 
 [[ability]]
 id = "element.api"
 upstream = "ElementInterface navigation (parent, children, next, previous, isBlock, isWhitespace, isDescendantOf, equals, siblingPosition, getValue, C14N getChildrenAsString)"
-status = "planned"
+status = "covered"
+tests = [
+  "testdata/conformance/cases/api.json#canonical-navigation",
+  "testdata/conformance/cases/api.json#pi-navigation",
+  "testdata/conformance/cases/edge.json#pi-target-html",
+  "contracts_test.go::TestSiblingPositionChangesAfterReplacementAndDetachment",
+  "conformance_test.go::TestConformanceAPI",
+]
 core = true
 
 [[ability]]
 id = "environment.custom-and-pre-converters"
 upstream = "Custom Converter and PreConverter hooks with inherited ConverterKind classification and fallible error propagation"
-status = "planned"
+status = "covered"
+tests = [
+  "testdata/conformance/cases/edge.json#bookstack-composed",
+  "testdata/conformance/cases/edge.json#pi-custom-converter",
+  "testdata/conformance/cases/edge.json#converter-failure",
+  "contracts_test.go::TestCustomPreConverterChangesSnapshot",
+]
 core = true
 
 [[ability]]
 id = "security.raw-html-and-preceding"
 upstream = "RawHtml attribute encoding, raw-code override inside HTML/malformed tables, PrecedingMarkdown backslash/100-sibling cutoff"
-status = "planned"
+status = "covered"
+tests = [
+  "testdata/conformance/cases/upstream.json#attributes-of-raw-html-stay-encoded-1",
+  "testdata/conformance/cases/upstream.json#code-delimiters-cannot-be-escaped-7",
+  "testdata/conformance/cases/upstream.json#custom-code-converter-is-overridden-inside-of-raw-html-2",
+  "testdata/conformance/cases/edge.json#table-direct-col",
+  "testdata/conformance/cases/edge.json#table-colgroup-col",
+  "testdata/conformance/cases/edge.json#preceding-siblings-100",
+  "testdata/conformance/cases/edge.json#preceding-siblings-101",
+  "contracts_test.go::TestMalformedTableSourceDisablesCodeMarkdown",
+]
 core = true
 
 [[ability]]
 id = "security.pathological"
 upstream = "Upstream 9-case pathological input suite, bounded depth/memory safeguards, and fuzz target corpus"
-status = "planned"
+status = "covered"
+tests = [
+  "testdata/conformance/cases/pathological.json#backslashes-before-code",
+  "testdata/conformance/cases/pathological.json#large-previous-sibling",
+  "testdata/conformance/cases/pathological.json#misplaced-cells",
+  "testdata/conformance/cases/pathological.json#comments-before-root",
+  "testdata/conformance/cases/pathological.json#processing-instructions",
+  "testdata/conformance/cases/pathological.json#emphasis-removed",
+  "testdata/conformance/cases/pathological.json#code-in-removed-emphasis",
+  "testdata/conformance/cases/pathological.json#long-comment",
+  "testdata/conformance/cases/pathological.json#pipe-after-backslashes",
+  "testdata/conformance/cases/pathological.json#ordered-list-siblings",
+  "contracts_test.go::TestLimitsAndReuse",
+  "contracts_test.go::TestRepeatedRootAttributesMergeLinearly",
+  "contracts_test.go::TestReclaimsDetachedBuffersAcrossDeepNesting",
+]
 core = true
 
 [[ability]]
 id = "cli.binary"
 upstream = "Standalone bin/html-to-markdown CLI (stdin, file argument, help, unknown option errors)"
-status = "planned"
-core = false
+status = "diverged"
+reason = "The Go port supplies a library and Laravel for Go package, not a standalone CLI."
 
 [[ability]]
 id = "list.alternate-between-calls"
 upstream = "ListItemConverter keeps its alternate-marker state across conversions"
-status = "planned"
-core = false
+status = "diverged"
+reason = "The Go converter resets alternating markers at the start of each call so shared instances are deterministic and safe for concurrent use."
+tests = [
+  "testdata/conformance/cases/edge.json#repeated-list",
+  "contracts_test.go::TestSharedConverterIsConcurrentAndResetsAfterCalls",
+]
 
 [[ability]]
 id = "parser.libxml-repair"
 upstream = "DOMDocument repairs malformed formatting and uses libxml error settings"
-status = "planned"
-core = false
+status = "diverged"
+reason = "golang.org/x/net/html parses according to HTML5 and reconstructs misnested active formatting, so emphasis can extend beyond a mismatched end tag. The Go parser does not emit libxml warnings or mutate process-global state."
+tests = [
+  "testdata/conformance/cases/upstream.json#malformed-html-2",
+  "testdata/conformance/cases/edge.json#comment-only",
+  "testdata/conformance/cases/edge.json#processing-instructions",
+]

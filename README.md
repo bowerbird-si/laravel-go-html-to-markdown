@@ -1,7 +1,7 @@
 # laravel-go-html-to-markdown
 
 <!-- kit:badges -->
-[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-go-html-to-markdown/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-go-html-to-markdown/actions/workflows/ci.yml) [![status: pre-release](https://img.shields.io/badge/status-pre--release-orange?style=flat)](#status-and-licence) [![docs](https://img.shields.io/badge/docs-guide-blue?style=flat&logo=readthedocs)](https://github.com/bowerbird-si/laravel-go-html-to-markdown/blob/main/docs/index.md) [![PHP parity: partial](https://img.shields.io/badge/parity-partial%20%C2%B7%20520%20fixtures-yellow?style=flat&logo=php)](#php-parity) [![Go 1.27](https://img.shields.io/badge/Go-1.27-blue?style=flat&logo=go)](#compatibility) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](LICENSE)
+[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-go-html-to-markdown/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-go-html-to-markdown/actions/workflows/ci.yml) [![status: pre-release](https://img.shields.io/badge/status-pre--release-orange?style=flat)](#status-and-licence) [![docs](https://img.shields.io/badge/docs-guide-blue?style=flat&logo=readthedocs)](https://github.com/bowerbird-si/laravel-go-html-to-markdown/blob/main/docs/index.md) [![PHP parity: full](https://img.shields.io/badge/parity-full%20%C2%B7%20520%20fixtures-brightgreen?style=flat&logo=php)](#php-parity) [![Go 1.27](https://img.shields.io/badge/Go-1.27-blue?style=flat&logo=go)](#compatibility) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](LICENSE)
 <!-- /kit:badges -->
 
 Go port of [`league/html-to-markdown`](https://github.com/thephpleague/html-to-markdown): extensible HTML to Markdown converter for Laravel for Go. Community package, not affiliated with Laravel.
@@ -22,14 +22,24 @@ package htmltomarkdown_test
 
 import (
 	"fmt"
+	"log"
 
-	"github.com/bowerbird-si/laravel-go-html-to-markdown"
+	htmltomarkdown "github.com/bowerbird-si/laravel-go-html-to-markdown"
 )
 
 // The quick start: the README shows this example, and CI runs it.
 func Example() {
-	fmt.Println(htmltomarkdown.Version != "")
-	// Output: true
+	html := "<h1>Field notes</h1><p>Bring a <strong>pencil</strong>.</p>"
+	markdown, err := htmltomarkdown.New().Convert(html)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(markdown)
+	// Output:
+	// Field notes
+	// ===========
+	//
+	// Bring a **pencil**.
 }
 ```
 
@@ -42,14 +52,17 @@ Follows [league/html-to-markdown](https://github.com/thephpleague/html-to-markdo
 
 | Parity level | Abilities | Covered | Diverged | Planned | PHP fixtures | Last verified |
 | --- | --- | --- | --- | --- | --- | --- |
-| partial | 24 | 0 | 0 | 24 | 520 | 2026-12-14 |
+| full | 24 | 21 | 3 | 0 | 520 | 2026-12-14 |
 
 Every ability is listed in [`parity.toml`](https://github.com/bowerbird-si/laravel-go-html-to-markdown/blob/main/parity.toml), with the tests that cover it or the reason it differs.
 <!-- /kit:parity -->
 
 ## Differences from PHP
 
-None yet. Every deliberate difference is listed here, with its reason.
+- Alternate list markers reset on every call, so a shared converter is safe for concurrent use and gives deterministic output.
+- Parsing uses `golang.org/x/net/html` (HTML5) rather than PHP's `libxml` DOM loader, so misnested formatting (such as `<strong><em>x</strong> y`) follows HTML5 active formatting reconstruction. `suppress_errors` is accepted for configuration compatibility without mutating process-global state.
+- No standalone CLI is shipped. Use the library or the Laravel for Go package in your application.
+- Go adds a default input byte limit (`DefaultMaxInputBytes`, 10 MiB) and nesting depth limit (`DefaultMaxDepth`, 512).
 
 ## Installation and configuration
 
@@ -64,7 +77,7 @@ See the [guide](https://github.com/bowerbird-si/laravel-go-html-to-markdown/blob
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-2 tests · 520 PHP fixtures (counted by `kit readme`)
+15 tests · 520 PHP fixtures · 2 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->
