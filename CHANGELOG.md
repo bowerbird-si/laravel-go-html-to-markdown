@@ -6,6 +6,15 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-14
+
+Requires Go 1.27 and `go.laravel.com` v0.3.0 (for the optional `laravelhtmltomarkdown` adapter subpackage).
+
 ### Added
 
-- The package scaffold.
+- Framework-free root package `htmltomarkdown` porting `league/html-to-markdown` `5.2.4` on `golang.org/x/net/html` with all 17 built-in converters (`DefaultConverter`, `BlockquoteConverter`, `CodeConverter`, `CommentConverter`, `DivConverter`, `EmphasisConverter`, `HardBreakConverter`, `HeaderConverter`, `HorizontalRuleConverter`, `ImageConverter`, `LinkConverter`, `ListBlockConverter`, `ListItemConverter`, `ParagraphConverter`, `PreformattedConverter`, `TextConverter`, and opt-in `TableConverter`).
+- Extensible `Converter`, optional `PreConverter` (DOM edits via `*ElementMut`), and `KindedConverter` (`ConverterKind` classification inheritance) extension interfaces on `Environment`.
+- Full `Configuration` parity (all 14 League options, custom keys, recursive `Merge`, `Replace`, `CoerceToString`), `RawHTMLFromElement` / `RawHTMLFromCode`, `DecodeEntities`, and `Sanitize`, verified against all 520 pinned PHP 8.4 fixtures synced from `laravel-rust-html-to-markdown` (21 covered, 3 diverged, 0 planned).
+- Default bounded recursion depth (`DefaultMaxDepth = 512`, `*DepthLimitError` / `ErrDepthLimit`) and input byte size (`DefaultMaxInputBytes = 10 MiB`, `*InputTooLargeError` / `ErrInputTooLarge`), iterative detached buffer reclamation, and native Go fuzz targets (`FuzzConvert`, `FuzzSanitize`).
+- Optional `laravelhtmltomarkdown` adapter subpackage for Laravel for Go (`go.laravel.com` v0.3.0) with `HTML_TO_MARKDOWN_*` environment configuration, startup validation, `Package` registration, and `From` / `ConfigFrom` / `Convert` context helpers.
+- Documented intentional differences from PHP (per-call reset of alternating list markers for concurrency safety, `golang.org/x/net/html` HTML5 parsing without global `libxml` warning state, no standalone CLI, and default input/depth bounds).
