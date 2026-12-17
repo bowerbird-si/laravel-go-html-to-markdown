@@ -2,7 +2,7 @@
 
 Install the Go module, convert a short HTML fragment with League defaults, then register the shared converter inside a Laravel for Go application.
 
-The Laravel adapter targets `go.laravel.com` v0.3.0. Check the supported Go version in the [compatibility table](../README.md#compatibility).
+The Laravel adapter targets `go.laravel.com` v0.4.0. Check the supported Go version in the [compatibility table](../README.md#compatibility).
 
 ```sh
 go get github.com/bowerbird-si/laravel-go-html-to-markdown
