@@ -1,5 +1,5 @@
 // Package laravelhtmltomarkdown integrates [htmltomarkdown.HtmlConverter] with
-// Laravel for Go (go.laravel.com v0.3.0), providing environment-based
+// Laravel for Go (go.laravel.com v0.7.0), providing environment-based
 // configuration, optional table support, custom converter registration, and a
 // shared application-scoped converter service.
 //

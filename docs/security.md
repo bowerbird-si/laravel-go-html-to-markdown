@@ -15,7 +15,7 @@ Set separate HTTP request-body and response-size limits when converting user-sup
 
 ## Third-party dependencies
 
-The framework-free core package depends only on the Go standard library and [`golang.org/x/net/html`](https://pkg.go.dev/golang.org/x/net/html) (BSD-3-Clause) for HTML5 tokenization and tree construction. The `laravelhtmltomarkdown` adapter subpackage additionally imports [`go.laravel.com`](https://pkg.go.dev/go.laravel.com) v0.3.0 (MIT).
+The framework-free core package depends only on the Go standard library and [`golang.org/x/net/html`](https://pkg.go.dev/golang.org/x/net/html) (BSD-3-Clause) for HTML5 tokenization and tree construction. The `laravelhtmltomarkdown` adapter subpackage additionally imports [`go.laravel.com`](https://pkg.go.dev/go.laravel.com) v0.7.0 (MIT).
 
 Report security problems using the [security policy](../SECURITY.md).
 
