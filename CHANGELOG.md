@@ -6,6 +6,8 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-30
+
 ### Changed
 
 - **Breaking:** Go now keeps character references in preserved comments and CDATA delimiters in SVG text. It keeps noscript content together, retains cells inside captions and preserves the first newline in a listing.
