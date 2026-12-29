@@ -1,6 +1,7 @@
 package htmltomarkdown_test
 
 import (
+	"strings"
 	"testing"
 
 	htmltomarkdown "github.com/bowerbird-si/laravel-go-html-to-markdown"
@@ -41,6 +42,20 @@ func FuzzConvert(f *testing.F) {
 		if len(input) > 64*1024 && err1 == nil {
 			t.Fatalf("expected input-too-large error for %d-byte input", len(input))
 		}
+		// Exercise arbitrary runs of backticks in a single code block.
+		if len(input) < 8192 {
+			body := "x" + strings.Map(func(r rune) rune {
+				if r == '`' {
+					return r
+				}
+				return 'x'
+			}, input) + "x"
+			got, err := defaultConv.Convert("<pre><code>" + body + "</code></pre>")
+			fence, _, _ := strings.Cut(got, "\n")
+			if err != nil || len(fence) < 3 || strings.Trim(fence, "`") != "" || strings.Contains(body, fence) || got != fence+"\n"+body+"\n"+fence {
+				t.Fatalf("code block %q: %v", got, err)
+			}
+		}
 		t1, terr1 := tableConv.Convert(input)
 		t2, terr2 := tableConv.Convert(input)
 		if (terr1 == nil) != (terr2 == nil) || t1 != t2 {
@@ -52,7 +67,13 @@ func FuzzConvert(f *testing.F) {
 func FuzzSanitize(f *testing.F) {
 	f.Add("<!DOCTYPE html><html><body>&amp;lt; &#xD;Oak </body></html>")
 	f.Add("&lang;Oak&rang; &#0; &apos;")
-	f.Fuzz(func(_ *testing.T, input string) {
+	f.Fuzz(func(t *testing.T, input string) {
 		_ = htmltomarkdown.Sanitize(input)
+		// One decoding pass must leave the inner delimiters encoded.
+		wrapped := "&amp;lt;" + input + "&amp;gt;"
+		got := htmltomarkdown.Sanitize(wrapped)
+		if !strings.HasPrefix(got, "&lt;") || !strings.HasSuffix(got, "&gt;") {
+			t.Fatalf("lost delimiters: %q", got)
+		}
 	})
 }

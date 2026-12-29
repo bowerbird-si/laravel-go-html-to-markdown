@@ -323,8 +323,9 @@ tests = [
 id = "parser.libxml-repair"
 upstream = "DOMDocument repairs malformed formatting and uses libxml error settings"
 status = "diverged"
-reason = "golang.org/x/net/html parses according to HTML5 and reconstructs misnested active formatting, so emphasis can extend beyond a mismatched end tag. The Go parser does not emit libxml warnings or mutate process-global state."
+reason = "golang.org/x/net/html parses according to HTML5 and reconstructs misnested active formatting, so emphasis can extend beyond a mismatched end tag. SVG casing, markup in CDATA, valueless attributes and elements directly inside tables can also differ. The Go parser does not emit libxml warnings or mutate process-global state."
 tests = [
+  "contracts_test.go::TestParserExamples",
   "testdata/conformance/cases/upstream.json#malformed-html-2",
   "testdata/conformance/cases/edge.json#comment-only",
   "testdata/conformance/cases/edge.json#processing-instructions",

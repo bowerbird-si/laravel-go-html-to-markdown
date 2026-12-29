@@ -3,6 +3,7 @@ package htmltomarkdown
 import (
 	"sort"
 	"strings"
+	"sync"
 )
 
 // NodeID is a stable index into a single conversion's [Document] arena.
@@ -69,10 +70,10 @@ func (n *nodeData) counted() bool {
 }
 
 // Document is an arena-backed HTML DOM with stable [NodeID] handles and linked
-// siblings. A Document and its [Element] views are not safe for concurrent use
-// across goroutines because sibling-position prefix lookups cache results on
-// the arena; parse or hold a separate Document per goroutine.
+// siblings. Read-only views may be shared across goroutines. Mutations
+// during conversion require exclusive access.
 type Document struct {
+	prefixMu                 *sync.Mutex // Document copies share the same node storage.
 	nodes                    []nodeData
 	malformedTable           bool
 	malformedTableWithCommts bool
@@ -82,7 +83,8 @@ type Document struct {
 
 func newDocument() *Document {
 	return &Document{
-		nodes: []nodeData{newNode("#document")},
+		prefixMu: new(sync.Mutex),
+		nodes:    []nodeData{newNode("#document")},
 	}
 }
 
@@ -261,6 +263,8 @@ func (d *Document) bumpRevision(parent NodeID) {
 }
 
 func (d *Document) precedingPrefix(id NodeID) prefixInfo {
+	d.prefixMu.Lock()
+	defer d.prefixMu.Unlock()
 	node := &d.nodes[id]
 	revision := 0
 	if node.parent != NoNode {

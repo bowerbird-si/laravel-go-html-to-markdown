@@ -229,6 +229,7 @@ func parseHTML(input string, maxDepth int) (*Document, error) {
 		codeDepth    int
 		orphanLi     int
 		bodySeen     bool
+		inHead       bool
 		hasContent   bool
 		templateDep  int
 		foreignDep   int
@@ -255,6 +256,7 @@ func parseHTML(input string, maxDepth int) (*Document, error) {
 	}
 
 	for {
+		z.AllowCDATA(foreignDep > 0)
 		tt := z.Next()
 		if tt == xhtml.ErrorToken {
 			if z.Err() == io.EOF {
@@ -275,8 +277,12 @@ func parseHTML(input string, maxDepth int) (*Document, error) {
 				// Match scripting_enabled = false so <noscript> children are tokenized normally.
 				z.NextIsNotRawText()
 			}
-			afterPre = name == "pre"
+			afterPre = name == "pre" || name == "listing"
+			if name == "head" {
+				inHead = true
+			}
 			if name == "body" {
+				inHead = false
 				bodySeen = true
 			}
 			if name == "code" && tt == xhtml.StartTagToken {
@@ -289,6 +295,9 @@ func parseHTML(input string, maxDepth int) (*Document, error) {
 				foreignDep++
 			}
 
+			// libxml keeps a cell nested in a caption. Keep the token out of
+			// the HTML5 table insertion modes until we copy the tree.
+			captionCell := table.top() == "caption" && (name == "th" || name == "td")
 			orphanTablePart := table.tableDepth == 0 && name != "table" && tableTag(name)
 			liInCode := name == "li" && codeDepth != 0
 			table.start(name)
@@ -326,12 +335,16 @@ func parseHTML(input string, maxDepth int) (*Document, error) {
 				continue
 			}
 
-			if orphanTablePart || liInCode {
+			if orphanTablePart || liInCode || captionCell || name == "noscript" {
 				if liInCode && tt == xhtml.StartTagToken {
 					orphanLi++
 				}
 				compat := compatPrefix + name
-				writeStartTag(&buf, compat, stashAttrs(tok.Attr), attrsRefAttr, "")
+				extra := ""
+				if name == "noscript" && inHead {
+					extra = explicitAttr
+				}
+				writeStartTag(&buf, compat, stashAttrs(tok.Attr), attrsRefAttr, extra)
 				if (orphanTablePart && name == "col") || tt == xhtml.SelfClosingTagToken {
 					buf.WriteString("</")
 					buf.WriteString(compat)
@@ -351,6 +364,9 @@ func parseHTML(input string, maxDepth int) (*Document, error) {
 			raw := string(z.Raw())
 			tok := z.Token()
 			name := tok.Data
+			if name == "head" {
+				inHead = false
+			}
 			if name == "code" && codeDepth > 0 {
 				codeDepth--
 			}
@@ -364,7 +380,11 @@ func parseHTML(input string, maxDepth int) (*Document, error) {
 			if orphanLiEnd {
 				orphanLi--
 			}
-			if orphanLiEnd || (table.tableDepth == 0 && tableTag(name) && name != "table") {
+			captionCell := (name == "th" || name == "td") && len(table.stack) >= 2 && table.top() == name && table.stack[len(table.stack)-2] == "caption"
+			if captionCell {
+				table.close(name)
+			}
+			if name == "noscript" || captionCell || orphanLiEnd || (table.tableDepth == 0 && tableTag(name) && name != "table") {
 				buf.WriteString("</")
 				buf.WriteString(compatPrefix)
 				buf.WriteString(name)
@@ -376,6 +396,12 @@ func parseHTML(input string, maxDepth int) (*Document, error) {
 
 		case xhtml.TextToken:
 			raw := string(z.Raw())
+			// libxml treats the CDATA delimiters as text. Keep embedded
+			// markup inert in foreign content.
+			if foreignDep > 0 && strings.HasPrefix(raw, "<![CDATA[") && strings.HasSuffix(raw, "]]>") {
+				buf.WriteString(strings.ReplaceAll(raw, "<", "&lt;"))
+				continue
+			}
 			text := string(z.Text())
 			if asciiTrim(text) != "" {
 				hasContent = true
@@ -417,6 +443,11 @@ func parseHTML(input string, maxDepth int) (*Document, error) {
 				buf.WriteString("-->")
 				continue
 			}
+			// x/net/html decodes character references in comments. Preserve
+			// the original spelling through that single decode.
+			if strings.HasPrefix(rawStr, "<!--") {
+				rawStr = strings.ReplaceAll(rawStr, "&", "&amp;")
+			}
 			buf.WriteString(rawStr)
 
 		case xhtml.DoctypeToken:
@@ -451,6 +482,7 @@ func parseHTML(input string, maxDepth int) (*Document, error) {
 		stack = append(stack, copyFrame{src: child, parent: rootNode, depth: 1})
 	}
 
+	explicitHead := NoNode
 	rootHTMLApplied := false
 	rootBodyApplied := false
 	var textBuilders map[NodeID]*strings.Builder
@@ -523,7 +555,14 @@ func parseHTML(input string, maxDepth int) (*Document, error) {
 				nd.implicit = true
 			}
 			id := doc.push(nd)
-			doc.insert(f.parent, NoNode, id)
+			parent := f.parent
+			if explicit && tag == "head" && doc.nodes[parent].tag == "html" {
+				explicitHead = id
+			}
+			if explicit && tag == "noscript" && explicitHead != NoNode && doc.nodes[parent].tag == "body" {
+				parent = explicitHead
+			}
+			doc.insert(parent, NoNode, id)
 			for child := n.LastChild; child != nil; child = child.PrevSibling {
 				stack = append(stack, copyFrame{src: child, parent: id, depth: f.depth + 1})
 			}

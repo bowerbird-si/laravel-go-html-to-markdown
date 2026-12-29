@@ -6,6 +6,19 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** Go now keeps character references in preserved comments and CDATA delimiters in SVG text. It keeps noscript content together, retains cells inside captions and preserves the first newline in a listing.
+
+### Fixed
+
+- Read-only document views can share sibling positions across goroutines.
+- Ordered lists accept form feeds around numeric start values as in league/html-to-markdown 5.2.4.
+
+### Migration from 0.3
+
+Update output snapshots. With comment preservation enabled, `<!-- &amp; -->` used to produce `<!-- & -->` and now produces `<!-- &amp; -->`. Leave comment preservation off to omit both.
+
 ## [0.3.0] - 2026-12-28
 
 Requires `go.laravel.com` v0.7.0 (was v0.4.0).

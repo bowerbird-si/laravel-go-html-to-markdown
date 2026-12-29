@@ -476,3 +476,66 @@ func TestOrderedListStartRejectsGoSpecificNumberSyntax(t *testing.T) {
 		}
 	}
 }
+
+func TestSharedDocumentSiblingPosition(t *testing.T) {
+	doc, err := ParseDocument("<p>first<b>second</b></p>")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var bold Element
+	for i := range doc.nodes {
+		if doc.nodes[i].tag == "b" {
+			bold = doc.element(NodeID(i))
+		}
+	}
+	if bold.doc == nil {
+		t.Fatal("missing bold element")
+	}
+	var wg sync.WaitGroup
+	for range 12 {
+		wg.Go(func() {
+			if got := bold.SiblingPosition(); got != 2 {
+				t.Errorf("position %d", got)
+			}
+		})
+	}
+	wg.Wait()
+}
+
+// Compared with league/html-to-markdown 5.2.4 using preserve_comments.
+func TestParserExamples(t *testing.T) {
+	for _, tc := range []struct{ input, want string }{
+		{"<table><tr><td>x</th>z</table>", "<table><tr><td>xz</td></tr></table>"},
+		{"<table><tr><th>x</td>z</table>", "<table><tr><th>xz</th></tr></table>"},
+		{"<p><!-- a &amp; b &#65; --></p>", "<!-- a &amp; b &#65; -->"},
+		// libxml returns "<svg>&lt;!\\[CDATA\\[ &amp;  **\\]\\]&gt;**</svg>"
+		{"<svg><![CDATA[ &amp; <b> ]]></svg>", "<svg>&lt;!\\[CDATA\\[ &amp; &lt;b&gt; \\]\\]&gt;</svg>"},
+		{"<noscript> x</noscript>y", "<noscript> x</noscript>y"},
+		{"<pre>\nx</pre>", "```\nx\n```"},
+		{"<pre><caption>\n</caption></pre>", "```\n<caption>\n</caption>\n```"},
+		{"<pre><td>\n<b>y</b></td>z", "```\n<td>\n<b>y</b></td>z\n```"},
+		{"<table><caption>c<th>x</th></table>", "<table><caption>c<th>x</th></caption></table>"},
+		// libxml returns "<svg viewbox=\"0 0 1 1\"><lineargradient gradientunits=\"x\"></lineargradient></svg>"
+		{"<svg viewBox=\"0 0 1 1\"><linearGradient gradientUnits=\"x\"></linearGradient></svg>", "<svg viewBox=\"0 0 1 1\"><linearGradient gradientUnits=\"x\"></linearGradient></svg>"},
+		// libxml returns "<custom checked=\"checked\" disabled=\"disabled\" foo=\"\"></custom>"
+		{"<custom disabled checked foo></custom>", "<custom checked=\"\" disabled=\"\" foo=\"\"></custom>"},
+		{"<table>A<tr><td>B</td></tr>C</table>", "<table>A<tr><td>B</td></tr>C</table>"},
+		{"<ol start=\"\f3\f\"><li>a</li><li>b</li></ol>", "3. a\n4. b"},
+		{"<p><!-- &lt; &#65; &amp;amp; --></p>", "<!-- &lt; &#65; &amp;amp; -->"},
+		// libxml returns "<table>**outside**<tr><td>inside</td></tr></table>"
+		{"<table><b>outside</b><tr><td>inside</td></tr></table>", "**outside**<table><tr><td>inside</td></tr></table>"},
+		{"<svg><![CDATA[ &amp; &#65; ]]></svg>", "<svg>&lt;!\\[CDATA\\[ &amp; A \\]\\]&gt;</svg>"},
+		{"<pre><listing>\nx</listing></pre>", "```\n<listing>\nx</listing>\n```"},
+		{"<head><noscript> x</noscript></head><body>y</body>", "<noscript> x</noscript></head><body>y"},
+		{"<noscript><p>abc</p></noscript>", "<noscript>abc\n\n</noscript>"},
+		{"<table><caption>c<td>x</td></table>", "<table><caption>c<td>x</td></caption></table>"},
+		{"<ol start=\" \f-3.5\f \"><li>a</li></ol>", "1. a"},
+		{"<ol start=\"\f+2e1\f\"><li>b</li></ol>", "20. b"},
+		{"<p><!-- &#45;&#45; --></p>", "<!-- &#45;&#45; -->"},
+	} {
+		got, err := NewWithOptions(Options{"preserve_comments": true}).Convert(tc.input)
+		if err != nil || got != tc.want {
+			t.Errorf("%q: got %q, %v, want %q", tc.input, got, err, tc.want)
+		}
+	}
+}

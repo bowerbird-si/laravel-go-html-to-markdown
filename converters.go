@@ -551,7 +551,7 @@ func (ListItemConverter) Convert(e Element, ctx *ConversionContext) (string, err
 }
 
 func numericStart(value string) (int64, bool) {
-	s := asciiTrim(value)
+	s := strings.Trim(value, " \t\n\r\v\f")
 	if !isPHPDecimalNumber(s) {
 		return 0, false
 	}

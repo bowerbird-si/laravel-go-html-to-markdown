@@ -85,3 +85,11 @@ The last registration wins for each tag. When wrapping `DefaultConverter`, `DivC
 - [Cookbook](cookbook.md) — tested recipes for Laravel routes, concurrency, limits, and custom converters.
 - [Security](security.md) — raw HTML handling and default input/depth caps.
 - [Troubleshooting](troubleshooting.md) — error sentinels and common conversion pitfalls.
+
+## Parser examples
+
+The Go parser keeps SVG names such as `viewBox` and `linearGradient` in their HTML5 spelling. PHP libxml lowercases them. For a valueless `checked` attribute Go writes `checked=""` and PHP writes `checked="checked"`. Both write an empty string for a valueless custom attribute.
+
+Text directly inside a table stays in place. For an element such as `<b>outside</b>` directly inside a table, HTML5 moves the element before the table. PHP leaves it inside. Go keeps tags inside SVG CDATA as text even if libxml would interpret them as formatting. These choices apply to the Go parser. See `TestParserExamples` for the compared output.
+
+You can share read-only views of a parsed Go document between goroutines. Keep exclusive access while a converter mutates the document.
